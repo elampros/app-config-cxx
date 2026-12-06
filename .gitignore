@@ -1,0 +1,13 @@
+# build output
+build/
+build-*/
+cmake-build-*/
+
+# cache of old json-c headers, fetched by scripts/check-api-compat.sh
+.compat-cache/
+
+# editors
+.idea/
+.vscode/
+*.swp
+*~

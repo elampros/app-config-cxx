@@ -1,0 +1,4 @@
+[submodule "external/jsonw"]
+	path = external/jsonw
+	url = git@github.com:elampros/jsonw.git
+	branch = main
