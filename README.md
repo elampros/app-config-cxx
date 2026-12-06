@@ -1,5 +1,11 @@
 # appconfig
 
+[![ci](https://github.com/elampros/app-config-cxx/actions/workflows/ci.yml/badge.svg)](https://github.com/elampros/app-config-cxx/actions/workflows/ci.yml)
+[![version](https://img.shields.io/github/v/tag/elampros/app-config-cxx?label=version&color=blue)](https://github.com/elampros/app-config-cxx/tags)
+![C++11](https://img.shields.io/badge/C%2B%2B-11-blue)
+![header-only](https://img.shields.io/badge/header--only-yes-blue)
+![json-c](https://img.shields.io/badge/json--c-0.11%2B-blue)
+
 **One consistent way to read, validate and write a JSON configuration file.**
 Header-only C++11, built on [jsonw](https://github.com/elampros/jsonw).
 
