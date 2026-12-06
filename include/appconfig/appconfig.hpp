@@ -29,6 +29,7 @@
 
 #include "appconfig/binder.hpp"
 #include "appconfig/config_error.hpp"
+#include "appconfig/version.hpp"
 
 #include "jsonw/json_value.hpp"
 

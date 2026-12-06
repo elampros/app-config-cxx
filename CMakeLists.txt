@@ -5,7 +5,25 @@
 # CentOS 7 "cmake" is 2.8.12 and is too old - use cmake3 there.
 cmake_minimum_required(VERSION 3.5)
 
-project(appconfig VERSION 0.1.0 LANGUAGES CXX)
+# The version lives in include/appconfig/version.hpp and is read out of it, so
+# that the header a program compiles against and the version CMake reports can
+# never drift apart.
+file(READ "${CMAKE_CURRENT_LIST_DIR}/include/appconfig/version.hpp" _appconfig_version_header)
+foreach(_part MAJOR MINOR PATCH)
+    string(REGEX MATCH "define APPCONFIG_VERSION_${_part} ([0-9]+)"
+           _matched "${_appconfig_version_header}")
+    if(NOT _matched)
+        message(FATAL_ERROR "cannot find APPCONFIG_VERSION_${_part} in include/appconfig/version.hpp")
+    endif()
+    set(_appconfig_version_${_part} "${CMAKE_MATCH_1}")
+endforeach()
+unset(_appconfig_version_header)
+
+project(appconfig
+        VERSION "${_appconfig_version_MAJOR}.${_appconfig_version_MINOR}.${_appconfig_version_PATCH}"
+        LANGUAGES CXX)
+
+message(STATUS "appconfig: version ${PROJECT_VERSION}")
 
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -85,6 +103,13 @@ if(APPCONFIG_BUILD_TESTS)
     target_compile_options(test_appconfig PRIVATE ${APPCONFIG_WARNINGS})
     add_test(NAME appconfig COMMAND test_appconfig)
 endif()
+
+# ---------------------------------------------------------------------------
+# tests/consumer is a project of its own: it is what a program using appconfig
+# looks like from the outside. CI builds it both as a subproject of a bigger
+# CMake project and against the installed headers, so the two ways the README
+# promises cannot quietly stop working. It is not built from here.
+# ---------------------------------------------------------------------------
 
 # ---------------------------------------------------------------------------
 # examples

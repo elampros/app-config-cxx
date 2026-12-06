@@ -4,9 +4,31 @@ on:
   push:
   pull_request:
 
+# Nothing in this workflow writes anything back to the repository.
+permissions:
+  contents: read
+
+# A newer push to the same branch makes the run in progress pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  # -------------------------------------------------------------------------
+  # the library itself, with both compilers it is built with in practice
+  # -------------------------------------------------------------------------
   build-and-test:
+    name: build and test (${{ matrix.compiler }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false        # one compiler failing must not hide the other
+      matrix:
+        include:
+          - { compiler: gcc,   cc: gcc,   cxx: g++ }
+          - { compiler: clang, cc: clang, cxx: clang++ }
+    env:
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,13 +46,44 @@ jobs:
       - name: Test
         run: ctest --test-dir build --output-on-failure
 
-      # Compiles appconfig against the headers of json-c 0.11, the version on
-      # CentOS 7, so that an API that only exists in a newer json-c cannot slip
-      # in - neither here nor in the jsonw underneath.
+      # The example is documentation that compiles. Running it as well keeps it
+      # from going stale without anyone noticing.
+      - name: Run the example
+        run: ./build/demo > /dev/null
+
+  # -------------------------------------------------------------------------
+  # the CentOS 7 target: json-c 0.11
+  #
+  # Compiles appconfig against the headers of json-c 0.11 so that an API only a
+  # newer json-c has cannot slip in - neither here nor in the jsonw underneath.
+  # -------------------------------------------------------------------------
+  json-c-0-11:
+    name: json-c 0.11 headers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install json-c
+        run: sudo apt-get update && sudo apt-get install -y libjson-c-dev
+
+      # The script fetches those headers once and keeps them in .compat-cache/.
+      # Caching them means a run does not depend on that download succeeding.
+      - name: Cache the json-c 0.11 headers
+        uses: actions/cache@v4
+        with:
+          path: .compat-cache
+          key: json-c-0.11-20130402
+
       - name: Check API compatibility with json-c 0.11
         run: ./scripts/check-api-compat.sh
 
+  # -------------------------------------------------------------------------
+  # memory and undefined behaviour
+  # -------------------------------------------------------------------------
   sanitizers:
+    name: ASan and UBSan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -53,3 +106,51 @@ jobs:
       # so it does not reach that bug and has nothing to excuse.
       - name: Run
         run: ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 ./build-asan/test_appconfig
+
+  # -------------------------------------------------------------------------
+  # the three ways the README says appconfig can be used
+  #
+  # None of them is exercised by appconfig's own build, and each of them is a
+  # promise in the README, so each one is checked here.
+  # -------------------------------------------------------------------------
+  used-from-outside:
+    name: used from another project
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install json-c
+        run: sudo apt-get update && sudo apt-get install -y libjson-c-dev
+
+      # 1) as a subproject of a project that pulls jsonw in itself, so that
+      #    appconfig has to use the jsonw target that is already there.
+      - name: Build as a subproject
+        run: |
+          cmake -S tests/consumer -B build-consumer
+          cmake --build build-consumer
+          ./build-consumer/consumer
+
+      # 2) against the installed headers, with nothing but -I and -ljson-c.
+      - name: Install, then build against the installed headers
+        run: |
+          cmake -S . -B build-install -DCMAKE_INSTALL_PREFIX="$PWD/installed" \
+                -DAPPCONFIG_BUILD_TESTS=OFF -DAPPCONFIG_BUILD_EXAMPLES=OFF
+          cmake --install build-install
+          test -f installed/include/appconfig/appconfig.hpp
+          test -f installed/include/appconfig/version.hpp
+          test -f installed/include/jsonw/json_value.hpp
+          g++ -std=c++11 -Wall -Wextra -pedantic -Werror \
+              -Iinstalled/include tests/consumer/main.cpp -o consumer-installed -ljson-c
+          ./consumer-installed
+
+      # 3) with jsonw somewhere else entirely, found through the cache variable.
+      #    Moved out of the way first, so the submodule cannot be what is found.
+      - name: Find jsonw through APPCONFIG_JSONW_DIR
+        run: |
+          mv external/jsonw "$HOME/jsonw-elsewhere"
+          cmake -S . -B build-elsewhere -DAPPCONFIG_WERROR=ON \
+                -DAPPCONFIG_JSONW_DIR="$HOME/jsonw-elsewhere"
+          cmake --build build-elsewhere
+          ctest --test-dir build-elsewhere --output-on-failure

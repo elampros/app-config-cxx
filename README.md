@@ -109,6 +109,8 @@ the 0.11 headers so that nothing newer can slip in.
 
 ```sh
 git clone --recurse-submodules https://github.com/elampros/app-config-cxx
+# a version you can count on:
+git clone --branch v0.1.0 --recurse-submodules https://github.com/elampros/app-config-cxx
 # in a clone that already exists:
 git submodule update --init
 ```
@@ -248,6 +250,26 @@ their fields. JSON has no comments, so this is the closest a program can come to
 handing out a documented starting point that cannot drift away from what it
 actually reads.
 
+## Version
+
+Versions are [semantic](https://semver.org/), and before 1.0.0 the **minor**
+number is where a change that breaks what is already written lands. What changed
+in each one is in [CHANGELOG.md](CHANGELOG.md).
+
+```cpp
+#include "appconfig/version.hpp"      // appconfig.hpp includes it for you
+
+appconfig::version();                 // "0.1.0", for a log line or --version
+
+#if APPCONFIG_VERSION_NUMBER < 200    // 0.1.0 is 100, 0.2.0 is 200, 1.0.0 is 10000
+#error appconfig 0.2.0 or newer is needed
+#endif
+```
+
+The version is written down in `include/appconfig/version.hpp` and nowhere else;
+CMake reads the three numbers out of that header, so what a program compiles
+against and what the build reports cannot drift apart.
+
 ## Building and testing
 
 ```sh
@@ -263,6 +285,13 @@ would see, not just against the fact that something was thrown.
 ```sh
 scripts/check-api-compat.sh      # compiles everything against json-c 0.11 headers
 ```
+
+CI builds it with gcc and with clang, runs the tests and the example, runs the
+test suite under ASan and UBSan with leak detection on, checks it against the
+json-c 0.11 headers, and then checks the three ways this page says appconfig can
+be used: as a subproject of a project that pulls jsonw in itself
+(`tests/consumer`), against the installed headers with nothing but `-I` and
+`-ljson-c`, and with jsonw found through `APPCONFIG_JSONW_DIR`.
 
 ## Still to do
 
