@@ -4,6 +4,17 @@ Versions are [semantic](https://semver.org/). Before 1.0.0 the **minor** number
 is where a change that breaks what is already written lands, so pin a tag if
 that matters to you.
 
+## 0.1.1 - 2026-12-06
+
+Nothing in appconfig itself changed: the library, its API and its behaviour are
+what 0.1.0 shipped.
+
+* The jsonw submodule points at a commit of jsonw's `main` instead of one that
+  only its `key-iteration` branch reached. 0.1.0 was tagged while the second of
+  the two jsonw changes appconfig needs was still on that branch, so a clone of
+  v0.1.0 depends on a branch that is meant to be deleted. The files are
+  byte-for-byte the same; only the commit that is pinned is different.
+
 ## 0.1.0 - 2026-12-06
 
 The first version. A settings class of the application's own says what it holds

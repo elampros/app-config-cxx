@@ -13,9 +13,9 @@
 
 #define APPCONFIG_VERSION_MAJOR 0
 #define APPCONFIG_VERSION_MINOR 1
-#define APPCONFIG_VERSION_PATCH 0
+#define APPCONFIG_VERSION_PATCH 1
 
-#define APPCONFIG_VERSION_STRING "0.1.0"
+#define APPCONFIG_VERSION_STRING "0.1.1"
 
 // One number to compare against, so a program can ask for what it needs:
 //

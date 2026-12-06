@@ -110,7 +110,7 @@ the 0.11 headers so that nothing newer can slip in.
 ```sh
 git clone --recurse-submodules https://github.com/elampros/app-config-cxx
 # a version you can count on:
-git clone --branch v0.1.0 --recurse-submodules https://github.com/elampros/app-config-cxx
+git clone --branch v0.1.1 --recurse-submodules https://github.com/elampros/app-config-cxx
 # in a clone that already exists:
 git submodule update --init
 ```
@@ -259,7 +259,7 @@ in each one is in [CHANGELOG.md](CHANGELOG.md).
 ```cpp
 #include "appconfig/version.hpp"      // appconfig.hpp includes it for you
 
-appconfig::version();                 // "0.1.0", for a log line or --version
+appconfig::version();                 // "0.1.1", for a log line or --version
 
 #if APPCONFIG_VERSION_NUMBER < 200    // 0.1.0 is 100, 0.2.0 is 200, 1.0.0 is 10000
 #error appconfig 0.2.0 or newer is needed
