@@ -99,9 +99,16 @@ struct ThresholdSettings {
 
     void describe(Binder& binder) {
         binder.allowUnknownKeys();
+
         if (!binder.isReading()) {
+            // The keys are the data, so they are written the same way they are
+            // read: through the object itself.
+            for (size_t index = 0; index < names.size(); ++index) {
+                binder.object().setInt(names[index], values[index]);
+            }
             return;
         }
+
         names.clear();
         values.clear();
         const std::vector<std::string> keys = binder.object().keys();
@@ -285,6 +292,12 @@ static void testProblemsNameTheSetting() {
               configWith("    \"timeout_seconds\": 45\n",
                          "    \"retry_factor\": 20.5\n")));
 
+    TT_EQ("a double is reported with the digits the file holds",
+          std::string("network.retry_factor: 137.9838 is out of range 1..10"),
+          problemIn<AppSettings>(
+              configWith("    \"timeout_seconds\": 45\n",
+                         "    \"retry_factor\": 137.9838\n")));
+
     TT_EQ("a check that spans two settings",
           std::string("network: certificate_file is needed when tls_enabled is true"),
           problemIn<AppSettings>(
@@ -369,6 +382,18 @@ static void testUnknownKeys() {
           thresholds.names.size());
     TT_EQ("and reads it", std::string("cpu"), thresholds.names[0]);
     TT_EQ("with its value", 90, thresholds.values[1]);
+
+    ThresholdSettings written;
+    written.names.push_back("cpu");
+    written.values.push_back(80);
+    written.names.push_back("ram");
+    written.values.push_back(90);
+    const ThresholdSettings reloaded = appconfig::loadFromText<ThresholdSettings>(
+        appconfig::toText(written), "written.json");
+    TT_EQ("an open section writes its keys back", static_cast<size_t>(2),
+          reloaded.names.size());
+    TT_EQ("with their names", std::string("ram"), reloaded.names[1]);
+    TT_EQ("and their values", 80, reloaded.values[0]);
 
     TT_EQ("an open section can still refuse what it is given",
           std::string(": every threshold has to be a whole number, and ram is not"),

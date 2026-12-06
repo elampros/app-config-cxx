@@ -4,6 +4,39 @@ Versions are [semantic](https://semver.org/). Before 1.0.0 the **minor** number
 is where a change that breaks what is already written lands, so pin a tag if
 that matters to you.
 
+## 0.2.0 - 2026-12-06
+
+Written while putting together `examples/station_monitor.cpp`, the full example:
+asking the library to carry a program whose settings are real classes turned up
+one thing it could not do and one it did badly.
+
+### Added
+
+* `Binder::object()` now has a non-const form, so a section that said
+  `allowUnknownKeys()` can **write** the keys that are its data, not only read
+  them. Before this, such a section could be read from a file but not written
+  back, which made it half a feature. Everything whose key is known while the
+  program is being written still belongs in `required` and `optional`, which
+  check it and name it by its path.
+* `examples/station_monitor.cpp`, a program whose settings are classes with
+  private members, constructors that set the defaults, accessors and invariants:
+  sections three levels deep, a list of sections each with a section inside it,
+  an enum in the program against a string in the file, an invariant no single
+  setting can state, and a section whose keys are the data, read and written.
+  `examples/station_monitor_config.json` is a file it can be pointed at.
+
+### Fixed
+
+* A `double` in a message was printed with six significant digits, so a latitude
+  of `137.9838` was reported as `137.984` - a message that quotes a number the
+  file does not contain. Messages now carry 15 significant digits.
+
+### Changed
+
+* Every example is registered as a test, so `ctest` runs the suite and the
+  examples together and an example cannot stop working unnoticed. Each example
+  returns non-zero if what it says turns out not to be true.
+
 ## 0.1.1 - 2026-12-06
 
 Nothing in appconfig itself changed: the library, its API and its behaviour are

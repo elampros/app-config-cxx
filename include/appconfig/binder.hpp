@@ -40,8 +40,15 @@ inline std::string describeValue(std::int64_t value) { return std::to_string(val
 inline std::string describeValue(std::uint32_t value) { return std::to_string(value); }
 
 // Not std::to_string: that one is printf("%f") and turns 2.5 into "2.500000".
+//
+// The precision is raised from the default 6, which would report a latitude of
+// 137.9838 as "137.984" - a message that quotes a number the file does not
+// contain is worse than no number at all. digits10 is 15, enough for every
+// double a person types into a configuration file, and short of max_digits10
+// (17), which would start reporting 0.1 as "0.10000000000000001".
 inline std::string describeValue(double value) {
     std::ostringstream text;
+    text.precision(std::numeric_limits<double>::digits10);
     text << value;
     return text.str();
 }
@@ -422,8 +429,20 @@ public:
     const std::string& source() const { return source_; }
     const std::string& where() const { return where_; }
 
-    // The JSON object this binder is working on, for the rare setting that has
-    // to be read by hand. Reading it is safe; changing it is not the way in.
+    // The JSON object this binder is working on, in jsonw's own terms.
+    //
+    // This is for a section that said allowUnknownKeys(), and for nothing else:
+    // its keys are the data, so they cannot be bound one by one. Reading it with
+    // keys() and valueTypeOf() is how such a section reads them, and writing it
+    // with setInt() and the rest is how it writes them back - the two halves of
+    // the same job, which is why the object is handed over both ways.
+    //
+    // Anything whose key is known while the program is being written belongs in
+    // required() or optional() instead: those check it, name it by its path and
+    // report it. Nothing written through here is checked by appconfig, and in a
+    // section that did not say allowUnknownKeys() it would be reported as an
+    // unknown key the next time the file is read.
+    jsonw::JsonValue& object() { return object_; }
     const jsonw::JsonValue& object() const { return object_; }
 
 private:

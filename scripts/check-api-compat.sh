@@ -101,7 +101,7 @@ fi
 # step 3: compile every file that uses the API, against those headers
 # ---------------------------------------------------------------------------
 
-sources="tests/test_appconfig.cpp examples/demo.cpp"
+sources="tests/test_appconfig.cpp examples/demo.cpp examples/station_monitor.cpp"
 base_flags="-std=c++11 -Wall -Wextra -pedantic"
 own_includes="-I$repo_root/include -I$repo_root/external/jsonw/include -I$repo_root/tests"
 includes="$own_includes -I$inc_dir"

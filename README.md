@@ -110,7 +110,7 @@ the 0.11 headers so that nothing newer can slip in.
 ```sh
 git clone --recurse-submodules https://github.com/elampros/app-config-cxx
 # a version you can count on:
-git clone --branch v0.1.1 --recurse-submodules https://github.com/elampros/app-config-cxx
+git clone --branch v0.2.0 --recurse-submodules https://github.com/elampros/app-config-cxx
 # in a clone that already exists:
 git submodule update --init
 ```
@@ -133,6 +133,71 @@ One name is used for all of it - the `appconfig` namespace, the include
 directory, the CMake target and the include guards - and the name says nothing
 about JSON or about jsonw, because the namespace appears at every call site and
 should not have to change if what is underneath it does.
+
+## The two examples
+
+| | |
+|---|---|
+| [`examples/demo.cpp`](examples/demo.cpp) | the short one: plain structs, every kind of problem, writing and sampling |
+| [`examples/station_monitor.cpp`](examples/station_monitor.cpp) | the full one: a program whose settings are real classes |
+
+The second one is there because the first leaves a fair question open - does
+this work with the classes an application actually has? Nothing in it exposes a
+data member: the settings are classes with private state, constructors that set
+the defaults, accessors, and invariants. `describe()` reaches the private
+members because it is a member function like any other, so appconfig never needs
+access the class does not already have:
+
+```cpp
+class Location {
+public:
+    Location() : latitude_(0.0), longitude_(0.0) {}
+
+    double latitude() const { return latitude_; }
+
+    // Public, because appconfig calls it. The members it binds stay private.
+    void describe(appconfig::Binder& binder) {
+        binder.required("latitude", latitude_).inRange(-90.0, 90.0);
+        binder.required("longitude", longitude_).inRange(-180.0, 180.0);
+        binder.optional("description", description_, "");
+    }
+
+private:
+    double latitude_;
+    double longitude_;
+    std::string description_;
+};
+```
+
+It also carries sections three levels deep, a list of sections each with a
+section of its own inside it - so a problem is reported at
+`sensors[0].calibration.scale` - an invariant that no single setting can state,
+and the two patterns below. `examples/station_monitor_config.json` is a file it
+can be pointed at:
+
+```sh
+./build/station_monitor                       # uses a configuration of its own
+./build/station_monitor my-config.json        # reads yours instead
+```
+
+### An enum in the program, a string in the file
+
+A program wants an enum; a file holds a string. Bind a string that stands in for
+the enum and convert after it, and the same lines work in every direction -
+reading overwrites the stand-in, while writing and sampling find it already
+filled in from the enum:
+
+```cpp
+void describe(appconfig::Binder& binder) {
+    std::string levelName = nameOf(level_);
+    binder.optional("level", levelName, "info")
+        .oneOf({"error", "warn", "info", "debug"});
+    level_ = levelNamed(binder, levelName);
+}
+```
+
+`oneOf` has already refused anything outside the list, so the conversion cannot
+fail; `binder.reject()` is what it says if it somehow does.
 
 ## Describing the settings
 
@@ -223,6 +288,24 @@ void describe(appconfig::Binder& binder) {
 }
 ```
 
+Writing such a section back works the same way round, through the object it is
+handed:
+
+```cpp
+if (!binder.isReading()) {
+    for (/* each threshold */) {
+        binder.object().setInt(name, value);
+    }
+    return;
+}
+```
+
+`object()` is for this and for nothing else. Anything whose key is known while
+the program is being written belongs in `required` or `optional`, which check
+it, name it by its path and report it; nothing written through `object()` is
+checked, and in a section that did not say `allowUnknownKeys()` it would come
+back as an unknown key the next time the file is read.
+
 `allowUnknownKeys()` is also how a program stays readable by a *newer*
 configuration file than it knows about.
 
@@ -259,7 +342,7 @@ in each one is in [CHANGELOG.md](CHANGELOG.md).
 ```cpp
 #include "appconfig/version.hpp"      // appconfig.hpp includes it for you
 
-appconfig::version();                 // "0.1.1", for a log line or --version
+appconfig::version();                 // "0.2.0", for a log line or --version
 
 #if APPCONFIG_VERSION_NUMBER < 200    // 0.1.0 is 100, 0.2.0 is 200, 1.0.0 is 10000
 #error appconfig 0.2.0 or newer is needed
@@ -278,6 +361,10 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
+`ctest` runs the suite and both examples: an example is documentation that
+compiles, and each one returns non-zero if what it says turns out not to be
+true, so it is registered as a test rather than left to be run by hand.
+
 The suite reports `PASS`/`FAIL` per check and ends with `RESULT: OK` or
 `RESULT: NOT OK`; the checks are written against the whole message a person
 would see, not just against the fact that something was thrown.
@@ -286,10 +373,10 @@ would see, not just against the fact that something was thrown.
 scripts/check-api-compat.sh      # compiles everything against json-c 0.11 headers
 ```
 
-CI builds it with gcc and with clang, runs the tests and the example, runs the
-test suite under ASan and UBSan with leak detection on, checks it against the
-json-c 0.11 headers, and then checks the three ways this page says appconfig can
-be used: as a subproject of a project that pulls jsonw in itself
+CI builds it with gcc and with clang, runs the suite and the examples under
+both, runs them again under ASan and UBSan with leak detection on, checks it
+against the json-c 0.11 headers, and then checks the three ways this page says
+appconfig can be used: as a subproject of a project that pulls jsonw in itself
 (`tests/consumer`), against the installed headers with nothing but `-I` and
 `-ljson-c`, and with jsonw found through `APPCONFIG_JSONW_DIR`.
 

@@ -43,13 +43,12 @@ jobs:
       - name: Build
         run: cmake --build build
 
-      - name: Test
+      # ctest runs the suite and every example: each example is registered as a
+      # test, and returns non-zero if what it says turns out not to be true. A
+      # new example is therefore covered here the day it is added, without this
+      # file having to name it.
+      - name: Test, examples included
         run: ctest --test-dir build --output-on-failure
-
-      # The example is documentation that compiles. Running it as well keeps it
-      # from going stale without anyone noticing.
-      - name: Run the example
-        run: ./build/demo > /dev/null
 
   # -------------------------------------------------------------------------
   # the CentOS 7 target: json-c 0.11
@@ -104,8 +103,14 @@ jobs:
       # Leak detection is on here, unlike in jsonw, where one test leaks on
       # purpose to document BUG-1. appconfig never inserts a value into itself,
       # so it does not reach that bug and has nothing to excuse.
+      # Through ctest, so that the examples are sanitized as well: between them
+      # they write files, build JSON both ways and walk the open sections by
+      # hand, which is more of the library than the suite alone reaches.
       - name: Run
-        run: ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 ./build-asan/test_appconfig
+        env:
+          ASAN_OPTIONS: detect_leaks=1
+          UBSAN_OPTIONS: halt_on_error=1
+        run: ctest --test-dir build-asan --output-on-failure
 
   # -------------------------------------------------------------------------
   # the three ways the README says appconfig can be used
@@ -154,3 +159,5 @@ jobs:
                 -DAPPCONFIG_JSONW_DIR="$HOME/jsonw-elsewhere"
           cmake --build build-elsewhere
           ctest --test-dir build-elsewhere --output-on-failure
+          # The full example takes a path, so it can be pointed at a real file.
+          ./build-elsewhere/station_monitor examples/station_monitor_config.json

@@ -115,10 +115,23 @@ endif()
 # examples
 # ---------------------------------------------------------------------------
 
+# An example is documentation that compiles, which is only half of it: it is
+# also documentation that runs. Each one returns non-zero if what it says turns
+# out not to be true, so when the tests are built too, each is registered as a
+# test and ctest runs the lot. A new example cannot then be forgotten by CI.
 if(APPCONFIG_BUILD_EXAMPLES)
-    add_executable(demo examples/demo.cpp)
-    target_link_libraries(demo PRIVATE appconfig)
-    target_compile_options(demo PRIVATE ${APPCONFIG_WARNINGS})
+    set(APPCONFIG_EXAMPLES
+        demo              # the short one: plain structs
+        station_monitor)  # the full one: real classes, nested sections, enums
+
+    foreach(_example ${APPCONFIG_EXAMPLES})
+        add_executable(${_example} "examples/${_example}.cpp")
+        target_link_libraries(${_example} PRIVATE appconfig)
+        target_compile_options(${_example} PRIVATE ${APPCONFIG_WARNINGS})
+        if(APPCONFIG_BUILD_TESTS)
+            add_test(NAME "example_${_example}" COMMAND ${_example})
+        endif()
+    endforeach()
 endif()
 
 # ---------------------------------------------------------------------------

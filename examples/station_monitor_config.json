@@ -1,0 +1,40 @@
+{
+  "station": {
+    "name": "piraeus-quay",
+    "number": 42,
+    "serial_number": 9000000001,
+    "location": {
+      "latitude": 37.9475,
+      "longitude": 23.6383,
+      "description": "quay 3, inside the cabinet"
+    }
+  },
+  "network": {
+    "listen_host": "127.0.0.1",
+    "listen_port": 18161,
+    "timeout_seconds": 90
+  },
+  "log": {
+    "level": "warn",
+    "file": "/var/log/piraeus-quay.log",
+    "max_size_megabytes": 64
+  },
+  "sensors": [
+    {
+      "name": "quay-temp",
+      "kind": "temperature",
+      "address": 2001,
+      "poll_seconds": 30,
+      "calibration": { "offset": 0.25, "scale": 0.998 }
+    },
+    {
+      "name": "quay-pressure",
+      "kind": "pressure",
+      "address": 2002
+    }
+  ],
+  "alerts": {
+    "thresholds": { "quay-temp": 38 },
+    "recipients": [ "port-ops@example.invalid" ]
+  }
+}
